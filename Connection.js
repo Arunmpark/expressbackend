@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
+import dotenv from 'dotenv'
+dotenv.config()
  export default async function Connection(){
-    const db = await mongoose.connect("mongodb://127.0.0.1:27017/NewInExpress")
+    const db = await mongoose.connect(`${process.env.DB_URL}/NewInExpress`)
     console.log("Database Connectd");
   return db  
  }

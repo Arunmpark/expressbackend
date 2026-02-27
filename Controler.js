@@ -1,6 +1,8 @@
 import Blogschema from "./models/Blogschema.js";
 import Userschema from "./models/Userschema.js";
 import bcrypt from "bcrypt";
+import pkg from 'jsonwebtoken'
+const{sign} = pkg
 
 
 export async function Register(req,res){
@@ -21,6 +23,9 @@ if(storedata){
 
 }
 
+
+
+
 export async function Logincontroller(req,res){
     const {email, pass} =req.body;
 
@@ -28,7 +33,8 @@ export async function Logincontroller(req,res){
     if(checkemail) {
         const checkpass= await bcrypt.compare(pass,checkemail.pass);
         if (checkpass){
-                return res.status(200).send({userid:checkemail._id});
+            const token = await sign({UserID:checkemail._id},process.env.JWT_KEY,{expiresIn:"24h"})
+                return res.status(200).send({userid:checkemail._id,token: token});
         }
         else{
                 return res.status(500).send("invalid password");
@@ -39,12 +45,15 @@ export async function Logincontroller(req,res){
 }
 
 
+
+
 export async function addblog(req,res){
-    const { title, description, userId} =req.body;
+    const userId = req.user.UserID
+    const { title, description,image} =req.body;
     const user = await Userschema.findOne({_id:userId});
 
     if(user){
-        const addblog = await Blogschema.insertOne({ title, description, userId});
+        const addblog = await Blogschema.insertOne({ title, description,image, userId});
         if(addblog){
             return res.status(201).send("data inserted");
         }
@@ -72,7 +81,7 @@ export async function showalldata(req,res){
 
 
 export async function showMydata(req,res){
-    const {userId} = req.params
+    const userId =  req.user.UserID
     const data=await Blogschema.find({userId:userId})
     if(data){
         return res.status(200).send(data)
